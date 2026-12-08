@@ -93,7 +93,8 @@ function saveDay(){let selectedKey=key(viewY,viewM,selected);let r={entry:entry.
 function updateReport(){let prefix=`${viewY}-${String(viewM).padStart(2,'0')}-`,ot=0,lh=0,ld=0,pd=0;Object.entries(records).forEach(([k,r])=>{if(!k.startsWith(prefix))return;if(r.dayType==='full')ld++;if(r.dayType==='work'&&(r.entry||r.exit))pd++;lh+=Number(r.leaveHours)||0;if(r.dayType==='work'&&r.exit){let [h,m]=r.exit.split(':').map(Number),base=weekday(...k.split('-').map(Number))===4?720:840,mins=h*60+m-base;if(mins>0)ot+=mins}});document.getElementById('overtime').textContent=fa(Math.floor(ot/60))+':'+fa(String(ot%60).padStart(2,'0'));let lmins=Math.round(lh*60);document.getElementById('leaveTotal').textContent=fa(Math.floor(lmins/60))+':'+fa(String(lmins%60).padStart(2,'0'));document.getElementById('leaveDays').textContent=fa(ld);document.getElementById('presentDays').textContent=fa(pd)}
 function exportData(){let blob=new Blob([JSON.stringify(records,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='karkard-man-backup.json';a.click();URL.revokeObjectURL(url)}
 applyProfile();loadDay();render();
-</script><script>
+</script><script data-goatcounter="https://karkard-man.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+<script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 }
