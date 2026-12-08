@@ -10,7 +10,7 @@ export default async function handler(req, res) {
   try { supplied = Buffer.from(auth.slice(6), "base64").toString("utf8").split(":").slice(1).join(":"); } catch {}
   if (supplied !== expected) return res.status(401).json({ error: "Unauthorized" });
   const base = "https://karkard-man.goatcounter.com/api/v0";
-  const end = new Date();
+  const end = new Date(); end.setUTCMinutes(0, 0, 0);
   const start30 = new Date(end); start30.setUTCDate(start30.getUTCDate() - 30);
   const start7 = new Date(end); start7.setUTCDate(start7.getUTCDate() - 7);
   const startToday = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate()));
