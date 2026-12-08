@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#172554"><title>داشبورد آمار | کارکرد من</title>
+<style>
+:root{color-scheme:light;--navy:#172554;--blue:#3157a4;--bg:#f3f6fc;--muted:#718096}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#18233b;font-family:Tahoma,Arial,sans-serif}
+header{background:linear-gradient(120deg,#172554,#294b91);color:#fff;padding:25px 18px 32px}
+.wrap{max-width:1000px;margin:auto;padding:0 16px}header h1{font-size:22px;margin:0 0 8px}header p{margin:0;color:#dbeafe;font-size:13px}
+main{max-width:1000px;margin:-15px auto 40px;padding:0 16px}
+.panel,.metric{background:#fff;border:1px solid #e8edf6;border-radius:17px;box-shadow:0 5px 22px #1725540a}
+.login{max-width:420px;margin:0 auto 18px;padding:20px}.login h2{font-size:16px;margin:0 0 12px}
+input{width:100%;padding:13px;border:1px solid #d8e0ef;border-radius:11px;font:inherit;outline:none}
+button{border:0;border-radius:11px;padding:12px 17px;background:#eab308;color:#172033;font:inherit;font-weight:bold;cursor:pointer}
+.login button{width:100%;margin-top:10px}.error{color:#b42318;font-size:12px;min-height:18px;margin-top:8px}
+.hidden{display:none!important}.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:16px 0;flex-wrap:wrap}
+.toolbar small,.muted{color:var(--muted);font-size:12px}.toolbar button{background:#e8eefb;color:var(--navy)}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.metric{padding:18px}.metric .label{font-size:12px;color:var(--muted)}.metric .value{font-size:27px;font-weight:bold;margin-top:9px;color:var(--navy);direction:ltr;text-align:right}
+.metric .sub{font-size:11px;color:#8a96aa;margin-top:6px}
+.two{display:grid;grid-template-columns:1.5fr 1fr;gap:12px;margin-top:12px}
+.panel{padding:18px;margin-top:12px}.panel h2{font-size:15px;margin:0 0 14px}
+canvas{width:100%;height:220px;display:block}
+table{width:100%;border-collapse:collapse;font-size:12px}td{padding:11px 6px;border-bottom:1px solid #edf1f7}td:last-child{text-align:left;font-weight:bold;direction:ltr}
+.status{font-size:12px;color:var(--muted);margin:10px 0}
+@media(max-width:700px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}.metric .value{font-size:24px}}
+</style></head>
+<body>
+<header><div class="wrap"><h1>داشبورد آمار کارکرد من</h1><p>نمای کلی استفاده از برنامه، بازدیدها و مسیرهای ورودی</p></div></header>
+<main>
+<section id="login" class="panel login"><h2>ورود مدیر</h2><input id="password" type="password" autocomplete="current-password" placeholder="رمز ورود داشبورد"><button id="loginBtn">ورود و مشاهده آمار</button><div id="error" class="error"></div></section>
+<section id="content" class="hidden">
+<div class="toolbar"><div><b>گزارش عملکرد</b><div class="muted" id="updated">در حال دریافت آمار…</div></div><div><button id="refresh">به‌روزرسانی</button> <button id="logout">خروج</button></div></div>
+<div class="grid">
+<div class="metric"><div class="label">کل بازدیدکنندگان در ۳۰ روز</div><div class="value" id="monthVisitors">—</div><div class="sub">بر اساس آمارگیر</div></div>
+<div class="metric"><div class="label">بازدید امروز</div><div class="value" id="todayViews">—</div><div class="sub">تعداد بازدید ثبت‌شده</div></div>
+<div class="metric"><div class="label">بازدید ۷ روز اخیر</div><div class="value" id="weekViews">—</div><div class="sub">مجموع بازدیدها</div></div>
+<div class="metric"><div class="label">کل بازدید ثبت‌شده</div><div class="value" id="allViews">—</div><div class="sub">در بازه قابل گزارش</div></div>
+</div>
+<div class="two">
+<div class="panel"><h2>روند بازدید روزانه</h2><canvas id="chart" width="700" height="240"></canvas></div>
+<div class="panel"><h2>صفحه‌های پربازدید</h2><table><tbody id="paths"><tr><td>در انتظار داده…</td></tr></tbody></table></div>
+</div>
+<div class="two">
+<div class="panel"><h2>مرورگرهای کاربران</h2><table><tbody id="browsers"><tr><td>در انتظار داده…</td></tr></tbody></table></div>
+<div class="panel"><h2>موقعیت تقریبی بازدیدکنندگان</h2><table><tbody id="locations"><tr><td>در انتظار داده…</td></tr></tbody></table><p class="muted">اطلاعات مکانی تقریبی است و هویت یا نام اشخاص را نشان نمی‌دهد.</p></div>
+</div>
+<p class="status" id="status"></p>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);let secret='';
+function n(v){return Number(v||0).toLocaleString('fa-IR')}
+function rows(id,arr){$(id).innerHTML=(arr&&arr.length?arr.slice(0,7).map(x=>'<tr><td>'+String(x.name||x.path||'—').replace(/[<>&"]/g,'')+'</td><td>'+n(x.count)+'</td></tr>').join(''):'<tr><td>هنوز داده‌ای ثبت نشده</td></tr>')}
+function chart(stats){const c=$('chart'),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);const vals=(stats||[]).slice(-14).map(x=>Number(x.daily||0));if(!vals.length){ctx.fillStyle='#718096';ctx.fillText('داده‌ای برای نمایش نیست',20,35);return}const max=Math.max(1,...vals),pad=28;ctx.strokeStyle='#e7edf7';ctx.lineWidth=1;for(let i=0;i<4;i++){let y=pad+i*(h-2*pad)/3;ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(w-pad,y);ctx.stroke()}ctx.beginPath();vals.forEach((v,i)=>{let x=pad+i*(w-2*pad)/Math.max(1,vals.length-1),y=h-pad-v/max*(h-2*pad);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.strokeStyle='#3157a4';ctx.lineWidth=3;ctx.stroke();vals.forEach((v,i)=>{let x=pad+i*(w-2*pad)/Math.max(1,vals.length-1),y=h-pad-v/max*(h-2*pad);ctx.fillStyle='#eab308';ctx.beginPath();ctx.arc(x,y,4,0,Math.PI*2);ctx.fill()})}
+async function load(){ $('error').textContent='';$('status').textContent='در حال دریافت آمار…';try{const r=await fetch('/api/stats',{headers:{Authorization:'Basic '+btoa(':'+secret)},cache:'no-store'});if(r.status===401)throw Error('رمز ورود درست نیست.');if(!r.ok)throw Error('اتصال به سرویس آمار ناموفق بود.');const d=await r.json();$('login').classList.add('hidden');$('content').classList.remove('hidden');$('monthVisitors').textContent=n(d.monthVisitors);$('todayViews').textContent=n(d.todayViews);$('weekViews').textContent=n(d.weekViews);$('allViews').textContent=n(d.allViews);chart(d.daily);rows('paths',d.paths);rows('browsers',d.browsers);rows('locations',d.locations);$('updated').textContent='آخرین به‌روزرسانی: '+new Date().toLocaleString('fa-IR');$('status').textContent='آمار از GoatCounter دریافت شده است.'}catch(e){$('error').textContent=e.message;$('status').textContent=e.message;if($('content').classList.contains('hidden'))$('login').classList.remove('hidden')}}
+$('loginBtn').onclick=()=>{secret=$('password').value;if(secret)load()};$('password').addEventListener('keydown',e=>{if(e.key==='Enter')$('loginBtn').click()});$('refresh').onclick=load;$('logout').onclick=()=>{secret='';$('password').value='';$('content').classList.add('hidden');$('login').classList.remove('hidden');$('error').textContent=''};
+</script></body></html>
