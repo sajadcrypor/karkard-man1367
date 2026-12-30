@@ -47,7 +47,17 @@ label{font-size:12px;color:#526078;display:block;margin-top:8px}
  <div class="row"><div><label>مرخصی ساعتی (ساعت)</label><input id="leaveHours" type="number" min="0" step="0.5" placeholder="مثلاً 1.5"></div><div><label>وضعیت روز</label><select id="dayType"><option value="work">حضور در اداره</option><option value="full">مرخصی روزانه</option><option value="absent">غیبت / بدون ثبت کارکرد</option></select></div></div>
  <label>توضیحات این روز</label><textarea id="notes" placeholder="توضیحات یا اتفاقات مربوط به این روز را بنویسید..."></textarea>
  <button class="primary" id="saveDayBtn" onclick="saveDay()">ذخیره این روز</button>
- <p class="notice">اضافه‌کاری روزهای پنجشنبه از ساعت ۱۲ و سایر روزهای کاری از ساعت ۱۴ محاسبه می‌شود. ناهار و مرخصی ساعتی در محاسبه اضافه‌کاری دخالت داده نمی‌شوند.</p>
+ <p class="notice">ساعت شروع اضافه‌کاری را می‌توانید در بخش «تنظیم ساعت اضافه‌کاری» تغییر دهید. ناهار و مرخصی ساعتی از اضافه‌کاری کم نمی‌شوند.</p>
+</section>
+<section class="panel">
+ <div class="title">تنظیم ساعت اضافه‌کاری</div>
+ <p class="notice">مشخص کنید در اداره شما اضافه‌کاری از چه ساعتی حساب شود. این ساعت برای محاسبه همه روزهای ثبت‌شده و گزارش ماهانه اعمال می‌شود.</p>
+ <div class="row">
+  <div><label for="regularOvertimeStart">شنبه تا چهارشنبه</label><input id="regularOvertimeStart" type="time" value="14:00"></div>
+  <div><label for="thursdayOvertimeStart">پنجشنبه</label><input id="thursdayOvertimeStart" type="time" value="12:00"></div>
+ </div>
+ <button class="primary" type="button" onclick="saveOvertimeSettings()">ذخیره تنظیمات</button>
+ <button style="width:100%;margin-top:8px" type="button" onclick="resetOvertimeSettings()">بازگشت به ساعت‌های پیش‌فرض (۱۴:۰۰ و ۱۲:۰۰)</button>
 </section>
 <section class="panel">
  <div class="title">گزارش ماهانه</div>
@@ -74,6 +84,8 @@ const week=['ش','ی','د','س','چ','پ','ج'];
 let now=new Date(), jnow=g2j(now.getFullYear(),now.getMonth()+1,now.getDate()), viewY=jnow[0],viewM=jnow[1], selected=jnow[2];
 let profile=JSON.parse(localStorage.getItem('karkard_profile')||'null');
 let records=JSON.parse(localStorage.getItem('karkard_records')||'{}');
+const defaultOvertimeSettings={regular:'14:00',thursday:'12:00'};
+let overtimeSettings=(()=>{try{return {...defaultOvertimeSettings,...JSON.parse(localStorage.getItem('karkard_overtime_settings')||'{}')}}catch(e){return {...defaultOvertimeSettings}}})();
 const key=(y,m,d)=>`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
 const todayKey=key(jnow[0],jnow[1],jnow[2]);
 function applyProfile(){if(profile){document.getElementById('appTitle').textContent='کارکرد '+profile.first+' '+profile.last;document.getElementById('profileGate').classList.add('hidden')}else{document.getElementById('profileGate').classList.remove('hidden')}}
@@ -90,9 +102,12 @@ updateReport()}
 function changeMonth(n){let y=viewY,m=viewM+n;if(m>12){m=1;y++}if(m<1){m=12;y--}viewY=y;viewM=m;selected=(viewY===jnow[0]&&viewM===jnow[1])?jnow[2]:1;loadDay();render()}
 function loadDay(){let r=records[key(viewY,viewM,selected)]||{};document.getElementById('formTitle').textContent='کارکرد '+fa(selected)+' '+months[viewM-1];entry.value=r.entry||'07:00';exit.value=r.exit||(weekday(viewY,viewM,selected)===4?'12:00':'14:00');lunch.checked=!!r.lunch;leaveHours.value=r.leaveHours||'';dayType.value=r.dayType||'work';notes.value=r.notes||''}
 function saveDay(){let selectedKey=key(viewY,viewM,selected);let r={entry:entry.value,exit:exit.value,lunch:lunch.checked,leaveHours:Math.max(0,Number(leaveHours.value)||0),dayType:dayType.value,notes:notes.value.trim()};records[selectedKey]=r;localStorage.setItem('karkard_records',JSON.stringify(records));render();alert('اطلاعات این روز ذخیره شد.')}
-function updateReport(){let prefix=`${viewY}-${String(viewM).padStart(2,'0')}-`,ot=0,lh=0,ld=0,pd=0;Object.entries(records).forEach(([k,r])=>{if(!k.startsWith(prefix))return;if(r.dayType==='full')ld++;if(r.dayType==='work'&&(r.entry||r.exit))pd++;lh+=Number(r.leaveHours)||0;if(r.dayType==='work'&&r.exit){let [h,m]=r.exit.split(':').map(Number),base=weekday(...k.split('-').map(Number))===4?720:840,mins=h*60+m-base;if(mins>0)ot+=mins}});document.getElementById('overtime').textContent=fa(Math.floor(ot/60))+':'+fa(String(ot%60).padStart(2,'0'));let lmins=Math.round(lh*60);document.getElementById('leaveTotal').textContent=fa(Math.floor(lmins/60))+':'+fa(String(lmins%60).padStart(2,'0'));document.getElementById('leaveDays').textContent=fa(ld);document.getElementById('presentDays').textContent=fa(pd)}
+function renderOvertimeSettings(){document.getElementById('regularOvertimeStart').value=overtimeSettings.regular;document.getElementById('thursdayOvertimeStart').value=overtimeSettings.thursday}
+function saveOvertimeSettings(){const regular=document.getElementById('regularOvertimeStart').value,thursday=document.getElementById('thursdayOvertimeStart').value;if(!regular||!thursday){alert('لطفاً ساعت شروع اضافه‌کاری هر دو روز را انتخاب کنید.');return}overtimeSettings={regular,thursday};localStorage.setItem('karkard_overtime_settings',JSON.stringify(overtimeSettings));updateReport();alert('تنظیمات ساعت اضافه‌کاری ذخیره شد.')}
+function resetOvertimeSettings(){overtimeSettings={...defaultOvertimeSettings};localStorage.setItem('karkard_overtime_settings',JSON.stringify(overtimeSettings));renderOvertimeSettings();updateReport();alert('ساعت‌ها به حالت پیش‌فرض برگشتند.')}
+function updateReport(){let prefix=`${viewY}-${String(viewM).padStart(2,'0')}-`,ot=0,lh=0,ld=0,pd=0;Object.entries(records).forEach(([k,r])=>{if(!k.startsWith(prefix))return;if(r.dayType==='full')ld++;if(r.dayType==='work'&&(r.entry||r.exit))pd++;lh+=Number(r.leaveHours)||0;if(r.dayType==='work'&&r.exit){let [h,m]=r.exit.split(':').map(Number),day=weekday(...k.split('-').map(Number)),start=day===4?overtimeSettings.thursday:overtimeSettings.regular,[baseH,baseM]=start.split(':').map(Number),base=baseH*60+baseM,mins=h*60+m-base;if(mins>0)ot+=mins}});document.getElementById('overtime').textContent=fa(Math.floor(ot/60))+':'+fa(String(ot%60).padStart(2,'0'));let lmins=Math.round(lh*60);document.getElementById('leaveTotal').textContent=fa(Math.floor(lmins/60))+':'+fa(String(lmins%60).padStart(2,'0'));document.getElementById('leaveDays').textContent=fa(ld);document.getElementById('presentDays').textContent=fa(pd)}
 function exportData(){let blob=new Blob([JSON.stringify(records,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='karkard-man-backup.json';a.click();URL.revokeObjectURL(url)}
-applyProfile();loadDay();render();
+applyProfile();renderOvertimeSettings();loadDay();render();
 </script><script data-goatcounter="https://karkard-man.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 <script>
 if ('serviceWorker' in navigator) {
