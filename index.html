@@ -47,9 +47,10 @@ label{font-size:12px;color:#526078;display:block;margin-top:8px}
  <div class="row"><div><label>مرخصی ساعتی (ساعت)</label><input id="leaveHours" type="number" min="0" step="0.5" placeholder="مثلاً 1.5"></div><div><label>وضعیت روز</label><select id="dayType"><option value="work">حضور در اداره</option><option value="full">مرخصی روزانه</option><option value="absent">غیبت / بدون ثبت کارکرد</option></select></div></div>
  <label>توضیحات این روز</label><textarea id="notes" placeholder="توضیحات یا اتفاقات مربوط به این روز را بنویسید..."></textarea>
  <button class="primary" id="saveDayBtn" onclick="saveDay()">ذخیره این روز</button>
- <p class="notice">ساعت شروع اضافه‌کاری را می‌توانید در بخش «تنظیم ساعت اضافه‌کاری» تغییر دهید. ناهار و مرخصی ساعتی از اضافه‌کاری کم نمی‌شوند.</p>
+ <button style="width:100%;margin-top:8px" type="button" onclick="toggleOvertimeSettings()">تنظیم ساعت شروع اضافه‌کاری</button>
+ <p class="notice">ناهار و مرخصی ساعتی از اضافه‌کاری کم نمی‌شوند.</p>
 </section>
-<section class="panel">
+<section class="panel hidden" id="overtimeSettingsPanel">
  <div class="title">تنظیم ساعت اضافه‌کاری</div>
  <p class="notice">مشخص کنید در اداره شما اضافه‌کاری از چه ساعتی حساب شود. این ساعت برای محاسبه همه روزهای ثبت‌شده و گزارش ماهانه اعمال می‌شود.</p>
  <div class="row">
@@ -58,6 +59,7 @@ label{font-size:12px;color:#526078;display:block;margin-top:8px}
  </div>
  <button class="primary" type="button" onclick="saveOvertimeSettings()">ذخیره تنظیمات</button>
  <button style="width:100%;margin-top:8px" type="button" onclick="resetOvertimeSettings()">بازگشت به ساعت‌های پیش‌فرض (۱۴:۰۰ و ۱۲:۰۰)</button>
+ <button style="width:100%;margin-top:8px" type="button" onclick="toggleOvertimeSettings()">بستن تنظیمات</button>
 </section>
 <section class="panel">
  <div class="title">گزارش ماهانه</div>
@@ -102,6 +104,7 @@ updateReport()}
 function changeMonth(n){let y=viewY,m=viewM+n;if(m>12){m=1;y++}if(m<1){m=12;y--}viewY=y;viewM=m;selected=(viewY===jnow[0]&&viewM===jnow[1])?jnow[2]:1;loadDay();render()}
 function loadDay(){let r=records[key(viewY,viewM,selected)]||{};document.getElementById('formTitle').textContent='کارکرد '+fa(selected)+' '+months[viewM-1];entry.value=r.entry||'07:00';exit.value=r.exit||(weekday(viewY,viewM,selected)===4?'12:00':'14:00');lunch.checked=!!r.lunch;leaveHours.value=r.leaveHours||'';dayType.value=r.dayType||'work';notes.value=r.notes||''}
 function saveDay(){let selectedKey=key(viewY,viewM,selected);let r={entry:entry.value,exit:exit.value,lunch:lunch.checked,leaveHours:Math.max(0,Number(leaveHours.value)||0),dayType:dayType.value,notes:notes.value.trim()};records[selectedKey]=r;localStorage.setItem('karkard_records',JSON.stringify(records));render();alert('اطلاعات این روز ذخیره شد.')}
+function toggleOvertimeSettings(){document.getElementById("overtimeSettingsPanel").classList.toggle("hidden")}
 function renderOvertimeSettings(){document.getElementById('regularOvertimeStart').value=overtimeSettings.regular;document.getElementById('thursdayOvertimeStart').value=overtimeSettings.thursday}
 function saveOvertimeSettings(){const regular=document.getElementById('regularOvertimeStart').value,thursday=document.getElementById('thursdayOvertimeStart').value;if(!regular||!thursday){alert('لطفاً ساعت شروع اضافه‌کاری هر دو روز را انتخاب کنید.');return}overtimeSettings={regular,thursday};localStorage.setItem('karkard_overtime_settings',JSON.stringify(overtimeSettings));updateReport();alert('تنظیمات ساعت اضافه‌کاری ذخیره شد.')}
 function resetOvertimeSettings(){overtimeSettings={...defaultOvertimeSettings};localStorage.setItem('karkard_overtime_settings',JSON.stringify(overtimeSettings));renderOvertimeSettings();updateReport();alert('ساعت‌ها به حالت پیش‌فرض برگشتند.')}
